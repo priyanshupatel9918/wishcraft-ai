@@ -4,7 +4,7 @@ An order-only storefront for personalized digital gifts. Customers browse gifts 
 **You** (the owner) create each gift manually with your AI tools, take payment yourself, and deliver by email.
 The site never generates AI images/videos and never shows payment confirmations.
 
-- Zero dependencies - only Node.js 18+ (no `npm install` needed)
+- Zero dependencies - only Node.js 18+ (no `npm install` needed). Data: Supabase in production, local files for development
 - Pages: Home, Gifts (6 categories, 12 products), Order form, About, Contact, FAQ, Privacy Policy
 - Owner admin panel at `/admin` (password protected): view orders + photos, set status, private notes, CSV export, contact messages
 
@@ -21,7 +21,8 @@ Open http://localhost:3000. The console prints the admin URL, username (`owner`)
 ADMIN_PASSWORD="a-long-random-password" node server.js      # macOS / Linux
 $env:ADMIN_PASSWORD="a-long-random-password"; node server.js  # Windows PowerShell
 ```
-Run the automated checks with `npm test`.
+Run the automated checks with `npm test` (runs the full suite on the local backend and on a mock of the Supabase API).
+Without `SUPABASE_*` variables, local runs store data in `./data` (development only).
 
 ## Customize before launch (important)
 
@@ -44,43 +45,30 @@ real ones only when you have them.
 2. Click **Email customer**, confirm details and send your payment instructions (PayPal invoice, Wise, Stripe Payment Link, etc.). Set status **Confirmed**.
 3. When payment arrives in your own payment account, set **Paid** (this is a manual note for you - the site never confirms payments).
 4. Create the gift with your AI tools, check it, email it, set **Delivered**.
-Use **Export CSV** for bookkeeping. **Delete order** removes the order and photo (for customer deletion requests).
+Use **Export CSV** for bookkeeping. **Delete order** removes the order and its photo (for customer deletion requests).
 
 There is no automatic email sending; check `/admin` regularly (bookmark it on your phone). If you want email alerts later, add a
 small notification call in `handleOrder()` in `server.js` (e.g. via your email provider's API).
 
-## Deploy
+## Deploy (Render free plan + Supabase)
 
-The app needs a Node host with a **persistent disk** (orders and photos are stored in `DATA_DIR`). Serverless/static hosts
-(Netlify, Vercel, GitHub Pages) will not work as-is.
+The app keeps **no data on disk** in production. Orders and messages go to a Supabase database, customer photos to a
+**private** Supabase Storage bucket, and secrets live only in Render's environment variables.
 
-**Option A - Render / Railway / Fly.io (easiest)**
-1. Push this folder to a private GitHub repo (`.gitignore` already excludes `data/` and `.env`).
-2. Create a new *Web Service* from the repo: build command empty, start command `node server.js`.
-3. Add a **persistent disk/volume** (e.g. mounted at `/data`, 1 GB is plenty).
-4. Set environment variables: `ADMIN_PASSWORD` (long & random), `DATA_DIR=/data`, `TRUST_PROXY=1`, `CONTACT_EMAIL=you@yourdomain.com`.
-5. Add your custom domain; HTTPS is provided by the platform.
+**Follow [SETUP.md](SETUP.md)**: it covers creating the Supabase project (run `supabase/schema.sql`), getting your URL and
+secret key, pushing to GitHub, deploying with `render.yaml`, a post-deploy checklist, and free-plan caveats
+(Render sleeps when idle; Supabase pauses after a week of inactivity).
 
-**Option B - Docker**
-```bash
-docker build -t wishcraft .
-docker run -d -p 3000:3000 -v wishcraft-data:/data -e ADMIN_PASSWORD="change-me" -e CONTACT_EMAIL=you@yourdomain.com wishcraft
-```
+Required environment variables on Render: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`
+(12+ characters). In production the server **refuses to start** without them, rather than risk losing orders on
+Render's temporary disk.
 
-**Option C - VPS (Ubuntu)**
-```bash
-sudo apt install -y nodejs        # Node 18+; or use nvm / NodeSource for Node 22
-git clone <your-repo> /srv/wishcraft && cd /srv/wishcraft
-sudo npm i -g pm2
-ADMIN_PASSWORD="change-me" DATA_DIR=/srv/wishcraft-data TRUST_PROXY=1 pm2 start server.js --name wishcraft
-pm2 save && pm2 startup
-```
-Put Nginx or Caddy in front for HTTPS (Caddy: `yourdomain.com { reverse_proxy localhost:3000 }`).
-
-**Backups:** copy `DATA_DIR` (contains `orders.json`, `messages.json`, `uploads/`) regularly. Treat it as private customer data.
+Other hosts: a VPS or Docker host that has its own persistent disk can still use local storage by setting
+`ALLOW_LOCAL_STORAGE=1` and `DATA_DIR`, but Supabase works anywhere and is recommended.
 
 ## Security notes
 - Admin uses HTTP Basic auth - **only use it over HTTPS in production**. Failed logins are rate limited.
+- The Supabase secret key is server-side only (env var). Row Level Security is on, the photo bucket is private, and photos are shown only via the password-protected admin.
 - Orders: server-side validation, price set from the catalog, 5 MB photo limit with file-type sniffing (JPG/PNG/WebP), honeypot + per-IP rate limits.
 - Strict Content-Security-Policy; admin renders customer text with `textContent` (no HTML injection); CSV export neutralises spreadsheet formulas.
 - No cookies, no trackers.
@@ -88,7 +76,11 @@ Put Nginx or Caddy in front for HTTPS (Caddy: `yourdomain.com { reverse_proxy lo
 ## Project layout
 ```
 server.js          web server, order intake, admin API
+store/             storage layer: supabase.js (production), local.js (development)
+supabase/schema.sql  tables + private photo bucket (run once in Supabase SQL Editor)
+render.yaml        Render free-plan blueprint (no disk)     SETUP.md  step-by-step setup
 site.config.json   brand/contact settings        products.json   catalog (USD)
 pages/             HTML templates (+ partials/)  public/         css, js, images
-tools/make-images.js  artwork generator          tests/smoke.js  end-to-end checks
+tools/make-images.js  artwork generator   tools/import-local-data.js  copy old local data to Supabase
+tests/smoke.js + mock-supabase.js  end-to-end checks
 ```

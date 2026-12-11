@@ -7,27 +7,25 @@
  *  - POST /api/contact  : contact messages
  *  - /admin             : password-protected order management for the owner
  *
- * Orders are stored as JSON in DATA_DIR. The site never generates gifts and
- * never takes or confirms payments - the owner does that manually.
+ * Orders, messages and photos are kept by the storage layer in ./store:
+ * Supabase (database + private Storage bucket) in production, local files in development.
+ * The site never generates gifts and never takes or confirms payments.
  */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { createStore, StoreError } = require('./store');
 
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
 const PAGES = path.join(ROOT, 'pages');
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
-const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
-const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
-const MESSAGES_FILE = path.join(DATA_DIR, 'messages.json');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data')); // local dev backend only
+const IS_PROD = process.env.NODE_ENV === 'production' || !!process.env.RENDER;
 const MAX_PHOTO = 5 * 1024 * 1024; // 5 MB
 const MAX_BODY = MAX_PHOTO + 256 * 1024;
 const STATUSES = ['new', 'confirmed', 'paid', 'in_progress', 'delivered', 'cancelled'];
-
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 /* ------------------------------------------------------------------ config */
 
@@ -41,10 +39,32 @@ const productById = new Map(products.map((p) => [p.id, p]));
 const categoryById = new Map(categories.map((c) => [c.id, c]));
 
 const ADMIN_USER = process.env.ADMIN_USER || 'owner';
-const admin = loadAdminPassword();
+
+let store;
+let admin;
+try {
+  store = createStore(process.env, { dataDir: DATA_DIR });
+  admin = loadAdminPassword();
+} catch (e) {
+  if (require.main === module) {
+    console.error('\n  CONFIGURATION ERROR: ' + e.message + '\n');
+    process.exit(1);
+  }
+  throw e;
+}
 
 function loadAdminPassword() {
-  if (process.env.ADMIN_PASSWORD) return { value: process.env.ADMIN_PASSWORD, generated: false, fromEnv: true };
+  if (process.env.ADMIN_PASSWORD) {
+    if (IS_PROD && process.env.ADMIN_PASSWORD.length < 12) {
+      throw new Error('ADMIN_PASSWORD must be at least 12 characters in production.');
+    }
+    return { value: process.env.ADMIN_PASSWORD, generated: false, fromEnv: true };
+  }
+  if (IS_PROD) {
+    // Never generate a password onto a disk that is wiped on restart (it would change every time).
+    throw new Error('ADMIN_PASSWORD is not set. Add it as an environment variable (at least 12 characters).');
+  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
   const file = path.join(DATA_DIR, 'admin-password.txt');
   try {
     const v = fs.readFileSync(file, 'utf8').trim();
@@ -64,28 +84,18 @@ const esc = (s) =>
 
 const money = (n) => '$' + Number(n).toFixed(Number.isInteger(n) ? 0 : 2);
 
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (e) {
-    if (e.code === 'ENOENT') return [];
-    throw e;
-  }
-}
-function writeJson(file, data) {
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, file); // atomic replace
-}
-
 const ID_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function newId(prefix, existing) {
-  for (;;) {
-    let s = '';
-    for (const b of crypto.randomBytes(6)) s += ID_ALPHABET[b % ID_ALPHABET.length];
-    const id = prefix + s;
-    if (!existing.has(id)) return id;
+function newId(prefix) {
+  let s = '';
+  for (const b of crypto.randomBytes(6)) s += ID_ALPHABET[b % ID_ALPHABET.length];
+  return prefix + s; // uniqueness is enforced by the database primary key (callers retry on conflict)
+}
+async function insertWithFreshId(prefix, insert) {
+  for (let i = 0; i < 6; i++) {
+    const id = newId(prefix);
+    try { await insert(id); return id; } catch (e) { if (e.code !== 'conflict') throw e; }
   }
+  throw new StoreError('Could not allocate a unique id');
 }
 
 const clean = (v, max, multiline) => {
@@ -364,27 +374,30 @@ async function handleOrder(req, res) {
   }
   if (errors.length) return failOrder(req, res, 400, errors.join(' '));
 
-  const orders = readJson(ORDERS_FILE);
-  const id = newId('WC-', new Set(orders.map((o) => o.id)));
   let photoFile = null;
   if (photoExt) {
-    photoFile = `${id}-${crypto.randomBytes(4).toString('hex')}.${photoExt}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, photoFile), photo.data, { mode: 0o600 });
+    photoFile = `${crypto.randomBytes(12).toString('hex')}.${photoExt}`;
+    await store.putPhoto(photoFile, photo.data, photoExt === 'jpg' ? 'image/jpeg' : `image/${photoExt}`);
   }
-  orders.push({
-    id,
-    createdAt: new Date().toISOString(),
-    status: 'new',
-    product: { id: product.id, name: product.name, price: product.price, currency: 'USD' },
-    customerName: order.customerName,
-    email: order.email,
-    receiverName: order.receiverName,
-    occasion: order.occasion,
-    message: order.message,
-    photo: photoFile,
-    notes: '',
-  });
-  writeJson(ORDERS_FILE, orders);
+  let id;
+  try {
+    id = await insertWithFreshId('WC-', (candidate) => store.insertOrder({
+      id: candidate,
+      createdAt: new Date().toISOString(),
+      status: 'new',
+      product: { id: product.id, name: product.name, price: product.price, currency: 'USD' },
+      customerName: order.customerName,
+      email: order.email,
+      receiverName: order.receiverName,
+      occasion: order.occasion,
+      message: order.message,
+      photo: photoFile,
+      notes: '',
+    }));
+  } catch (e) {
+    if (photoFile) await store.deletePhoto(photoFile).catch(() => {}); // don't leave an orphan photo
+    throw e;
+  }
   record('order:' + ip);
 
   if (wantsJson(req)) {
@@ -411,9 +424,7 @@ async function handleContact(req, res) {
   if (!msg.name || !EMAIL_RE.test(msg.email) || msg.message.length < 5) {
     return sendJson(res, 400, { ok: false, error: 'Please fill in your name, a valid email and a message.' });
   }
-  const messages = readJson(MESSAGES_FILE);
-  messages.push(Object.assign({ id: newId('MSG-', new Set(messages.map((x) => x.id))), createdAt: new Date().toISOString() }, msg));
-  writeJson(MESSAGES_FILE, messages);
+  await insertWithFreshId('MSG-', (candidate) => store.insertMessage(Object.assign({ id: candidate, createdAt: new Date().toISOString() }, msg)));
   record('contact:' + ip);
   return sendJson(res, 201, { ok: true });
 }
@@ -428,7 +439,7 @@ function safeEqual(a, b) {
 
 function requireAdmin(req, res) {
   const ip = clientIp(req);
-  if (count('authfail:' + ip, 15 * 60e3) >= 10) {
+  if (count('authfail:' + ip, 15 * 60e3) >= 10 || count('authfail:*', 15 * 60e3) >= 60) {
     send(res, 429, 'Too many failed attempts. Try again in 15 minutes.', { 'Content-Type': 'text/plain; charset=utf-8' });
     return false;
   }
@@ -438,6 +449,7 @@ function requireAdmin(req, res) {
     const i = decoded.indexOf(':');
     if (i >= 0 && safeEqual(decoded.slice(0, i), ADMIN_USER) && safeEqual(decoded.slice(i + 1), admin.value)) return true;
     record('authfail:' + ip);
+    record('authfail:*');
   }
   send(res, 401, 'Authentication required', {
     'WWW-Authenticate': 'Basic realm="WishCraft Admin", charset="UTF-8"',
@@ -461,13 +473,12 @@ async function handleAdmin(req, res, u) {
     return sendHtml(res, 200, fs.readFileSync(path.join(PAGES, 'admin.html'), 'utf8'), { 'Cache-Control': 'no-store' });
   }
   if (req.method === 'GET' && p === '/admin/api/orders') {
-    const orders = readJson(ORDERS_FILE).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const messages = readJson(MESSAGES_FILE).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const [orders, messages] = await Promise.all([store.listOrders(), store.listMessages()]);
     return sendJson(res, 200, { orders, messages, statuses: STATUSES });
   }
   if (req.method === 'GET' && p === '/admin/export.csv') {
     const rows = [['Order ID', 'Created (UTC)', 'Status', 'Product', 'Price USD', 'Customer', 'Email', 'Receiver', 'Occasion', 'Message', 'Photo file', 'Owner notes']];
-    for (const o of readJson(ORDERS_FILE)) {
+    for (const o of (await store.listOrders()).reverse()) {
       rows.push([o.id, o.createdAt, o.status, o.product.name, o.product.price, o.customerName, o.email, o.receiverName, o.occasion, o.message, o.photo || '', o.notes || '']);
     }
     return send(res, 200, '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), {
@@ -478,9 +489,9 @@ async function handleAdmin(req, res, u) {
   }
   let m = /^\/admin\/photo\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/.exec(p);
   if (req.method === 'GET' && m) {
-    const file = path.join(UPLOAD_DIR, m[1]);
-    if (!fs.existsSync(file)) return sendJson(res, 404, { ok: false, error: 'Not found' });
-    return send(res, 200, fs.readFileSync(file), { 'Content-Type': MIME[path.extname(file)], 'Cache-Control': 'private, no-store' });
+    const photo = await store.getPhoto(m[1]);
+    if (!photo) return sendJson(res, 404, { ok: false, error: 'Not found' });
+    return send(res, 200, photo.data, { 'Content-Type': MIME[path.extname(m[1])], 'Cache-Control': 'private, no-store' });
   }
 
   // State-changing admin calls must carry a custom header (blocks cross-site form posts).
@@ -491,30 +502,31 @@ async function handleAdmin(req, res, u) {
     if (m) {
       let body;
       try { body = await readJsonBody(req, 20 * 1024); } catch (e) { return sendJson(res, 400, { ok: false, error: 'Invalid request' }); }
-      const orders = readJson(ORDERS_FILE);
-      const o = orders.find((x) => x.id === m[1]);
+      const o = await store.getOrder(m[1]);
       if (!o) return sendJson(res, 404, { ok: false, error: 'Order not found' });
+      const patch = {};
       if (body.status !== undefined) {
         if (!STATUSES.includes(body.status)) return sendJson(res, 400, { ok: false, error: 'Invalid status' });
-        o.status = body.status;
-        if (body.status === 'delivered' && !o.deliveredAt) o.deliveredAt = new Date().toISOString();
+        patch.status = body.status;
+        if (body.status === 'delivered' && !o.deliveredAt) patch.deliveredAt = new Date().toISOString();
       }
-      if (body.notes !== undefined) o.notes = clean(body.notes, 2000, true);
-      writeJson(ORDERS_FILE, orders);
-      return sendJson(res, 200, { ok: true, order: o });
+      if (body.notes !== undefined) patch.notes = clean(body.notes, 2000, true);
+      const updated = Object.keys(patch).length ? await store.updateOrder(m[1], patch) : o;
+      if (!updated) return sendJson(res, 404, { ok: false, error: 'Order not found' });
+      return sendJson(res, 200, { ok: true, order: updated });
     }
     m = /^\/admin\/api\/orders\/(WC-[A-Z0-9]+)\/delete$/.exec(p);
     if (m) {
-      const orders = readJson(ORDERS_FILE);
-      const o = orders.find((x) => x.id === m[1]);
+      const o = await store.getOrder(m[1]);
       if (!o) return sendJson(res, 404, { ok: false, error: 'Order not found' });
-      if (o.photo && /^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(o.photo)) fs.rmSync(path.join(UPLOAD_DIR, o.photo), { force: true });
-      writeJson(ORDERS_FILE, orders.filter((x) => x.id !== o.id));
+      // Photo first: if it fails the order stays intact and you can simply retry.
+      if (o.photo) await store.deletePhoto(o.photo);
+      await store.deleteOrder(o.id);
       return sendJson(res, 200, { ok: true });
     }
     m = /^\/admin\/api\/messages\/(MSG-[A-Z0-9]+)\/delete$/.exec(p);
     if (m) {
-      writeJson(MESSAGES_FILE, readJson(MESSAGES_FILE).filter((x) => x.id !== m[1]));
+      await store.deleteMessage(m[1]);
       return sendJson(res, 200, { ok: true });
     }
   }
@@ -529,7 +541,14 @@ async function route(req, res) {
   const p = u.pathname;
   const method = req.method;
 
-  if (p === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
+  if (p === '/healthz') {
+    // /healthz = is the web process up (used by Render). /healthz?deep=1 also touches the database -
+    // point a free uptime monitor at it to keep a free Supabase project from pausing after inactivity.
+    if (u.searchParams.get('deep') === '1') {
+      try { await store.ping(); } catch (e) { console.error('[health] database check failed:', e.message); return send(res, 503, 'database unavailable', { 'Content-Type': 'text/plain' }); }
+    }
+    return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
+  }
   if (p === '/admin' || p.startsWith('/admin/')) return handleAdmin(req, res, u);
   if (method === 'POST' && p === '/api/orders') return handleOrder(req, res);
   if (method === 'POST' && p === '/api/contact') return handleContact(req, res);
@@ -545,9 +564,13 @@ async function route(req, res) {
 function createServer() {
   return http.createServer((req, res) => {
     route(req, res).catch((err) => {
-      console.error('[error]', req.method, req.url, err);
+      console.error('[error]', req.method, req.url, err.name === 'StoreError' ? 'storage: ' + err.message : err);
       if (!res.headersSent) {
-        if (wantsJson(req)) sendJson(res, 500, { ok: false, error: 'Something went wrong. Please try again.' });
+        if (err instanceof StoreError) {
+          const msg = 'We could not save or load your data right now. Please try again in a minute' + (req.url.startsWith('/admin') ? '.' : ', or email us.');
+          if (wantsJson(req) || req.url.startsWith('/admin')) sendJson(res, 503, { ok: false, error: msg });
+          else messagePage(res, 503, 'Please try again shortly', msg);
+        } else if (wantsJson(req)) sendJson(res, 500, { ok: false, error: 'Something went wrong. Please try again.' });
         else messagePage(res, 500, 'Something went wrong', 'Please try again in a moment.');
       } else res.end();
     });
@@ -559,15 +582,19 @@ module.exports = { createServer, admin, ADMIN_USER };
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   createServer().listen(port, () => {
-    console.log(`\n  WishCraft AI is running:  http://localhost:${port}`);
-    console.log(`  Owner admin panel:        http://localhost:${port}/admin`);
+    console.log(`\n  WishCraft AI is running on port ${port}`);
+    console.log(`  Storage:                  ${store.describe()}`);
     console.log(`  Admin username:           ${ADMIN_USER}`);
     if (admin.fromEnv) console.log('  Admin password:           (from ADMIN_PASSWORD env var)');
     else if (admin.generated) console.log(`  Admin password:           ${admin.value}   (generated, saved to ${admin.file})`);
     else console.log(`  Admin password:           stored in ${admin.file}`);
-    if (process.env.NODE_ENV === 'production' && !admin.fromEnv) {
-      console.log('  WARNING: set the ADMIN_PASSWORD environment variable in production.');
+    if (store.kind === 'local') {
+      console.log('  NOTE: local-disk storage is for development. On Render, configure Supabase (see SETUP.md).');
     }
-    console.log(`  Orders are saved in:      ${DATA_DIR}\n`);
+    console.log('');
+    store.selfCheck().then((r) => {
+      console.log('  Storage self-check:       OK');
+      r.warnings.forEach((w) => console.warn('  WARNING: ' + w));
+    }).catch((e) => console.error('  Storage self-check FAILED: ' + e.message + '\n  The site will load, but orders cannot be saved until this is fixed (see SETUP.md).'));
   });
 }

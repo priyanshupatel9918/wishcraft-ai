@@ -6,9 +6,12 @@
   "scripts": {
     "start": "node server.js",
     "images": "node tools/make-images.js",
-    "test": "node tests/smoke.js"
+    "test": "node tests/smoke.js local && node tests/smoke.js supabase",
+    "import": "node tools/import-local-data.js"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "license": "UNLICENSED",
   "private": true
 }

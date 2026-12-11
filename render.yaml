@@ -1,0 +1,27 @@
+# Render Blueprint - free web service, NO Persistent Disk.
+# All customer data lives in Supabase (see SETUP.md). Secrets are marked sync:false, which means
+# Render asks you to type them in its dashboard - they are never stored in this file or in GitHub.
+services:
+  - type: web
+    name: wishcraft-ai
+    runtime: node
+    plan: free
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
