@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{head}}
+<title>Place an order - {{brand}}</title>
+<meta name="description" content="Order a personalized digital gift. Tell us who it's for and we'll create it by hand and email it to you.">
+</head>
+<body>
+{{header}}
+<main id="main">
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">Custom order</p>
+    <h1>Tell us about your gift</h1>
+    <p class="lead">Fill in the details below. It takes about two minutes, and <strong>nothing is charged</strong> when you submit.</p>
+  </div>
+</section>
+
+<div class="container order-layout">
+  <div class="panel">
+    <form id="order-form" class="form" action="/api/orders" method="post" enctype="multipart/form-data">
+      <div class="field">
+        <label for="product">Select product <span class="req">*</span></label>
+        <select id="product" name="product" required>{{productOptions}}</select>
+        <p class="hint" id="product-hint" aria-live="polite"></p>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="customerName">Your name <span class="req">*</span></label>
+          <input id="customerName" name="customerName" type="text" maxlength="80" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="email">Your email address <span class="req">*</span></label>
+          <input id="email" name="email" type="email" maxlength="120" autocomplete="email" required>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="receiverName">Gift receiver's name <span class="req">*</span></label>
+          <input id="receiverName" name="receiverName" type="text" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="occasion">Occasion <span class="req">*</span></label>
+          <select id="occasion" name="occasion" required>{{occasionOptions}}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="message">Personal message <span class="req">*</span></label>
+        <textarea id="message" name="message" rows="6" maxlength="1500" required placeholder="Tell us what you'd like to say, and anything that makes them special: hobbies, memories, inside jokes, favorite colors..."></textarea>
+        <p class="hint"><span id="msg-count">0</span> / 1500</p>
+      </div>
+      <div class="field">
+        <label for="photo">Upload a photo <span class="opt">(optional)</span></label>
+        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        <p class="hint">JPG, PNG or WebP, up to 5 MB. A clear, well-lit photo works best. Only upload photos you have the right to use.</p>
+        <div class="preview" id="photo-preview" hidden><img alt="Selected photo preview" width="96" height="96"><button type="button" class="link" id="photo-clear">Remove photo</button></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+      <div class="field check">
+        <label><input type="checkbox" name="consent" value="yes" required> <span>I have read the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and agree that my details and photo may be used to create and deliver my gift.</span></label>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <button class="btn btn-gold btn-lg" id="submit-btn" type="submit">Place order</button>
+      <p class="fineprint">Submitting this form sends us an order <em>request</em>. We'll email you to confirm and arrange payment before we start.</p>
+    </form>
+
+    <section id="confirmation" class="confirm" hidden tabindex="-1" aria-live="polite">
+      <div class="tick" aria-hidden="true">&#10003;</div>
+      <h2>Thank you, <span id="c-name"></span>! Your order request is in.</h2>
+      <p class="lead">Order reference: <strong id="c-id"></strong></p>
+      <p>You ordered <strong id="c-product"></strong> (<span id="c-price"></span> USD). We've saved your request and will email <strong id="c-email"></strong> {{responseTime}}.</p>
+      <p><strong>No payment has been taken.</strong> After we review your request we'll send you payment instructions by email. Once that's arranged, we create your gift by hand and deliver it to your inbox.</p>
+      <p><a class="btn btn-gold" href="/">Back to home</a> <a class="btn btn-ghost" href="/shop">Browse more gifts</a></p>
+    </section>
+  </div>
+
+  <aside class="side">
+    <div class="panel soft">
+      <h2>What happens next</h2>
+      <ol class="mini-steps">
+        <li><strong>We review your order</strong> and email you {{responseTime}}.</li>
+        <li><strong>You receive payment instructions.</strong> We never ask for card details on this site.</li>
+        <li><strong>We craft your gift</strong> by hand, using AI tools, and check every detail.</li>
+        <li><strong>We email the finished gift</strong>, with {{revisions}} if needed.</li>
+      </ol>
+    </div>
+    <div class="panel soft">
+      <h2>Your privacy</h2>
+      <p>Your details and photo are used only to make and deliver your gift. Read our <a href="/privacy">Privacy Policy</a>.</p>
+    </div>
+  </aside>
+</div>
+</main>
+{{footer}}
+</body>
+</html>

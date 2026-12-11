@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{head}}
+<title>Order received - {{brand}}</title>
+<meta name="robots" content="noindex">
+</head>
+<body>
+{{header}}
+<main id="main" class="container narrow page-pad">
+  <section class="confirm">
+    <div class="tick" aria-hidden="true">&#10003;</div>
+    <h1>Thank you - your order request is in!</h1>
+    <p class="lead">Order reference: <strong>{{orderId}}</strong></p>
+    <p>You ordered <strong>{{productName}}</strong> ({{price}} USD). We've saved your details and will email <strong>{{customerEmail}}</strong> {{responseTime}}.</p>
+    <p><strong>No payment has been taken.</strong> We'll review your request first, then send you payment instructions by email. Once payment is arranged we create your gift by hand and deliver it to your inbox.</p>
+    <p><a class="btn btn-gold" href="/">Back to home</a></p>
+  </section>
+</main>
+{{footer}}
+</body>
+</html>

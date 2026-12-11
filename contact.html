@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+{{head}}
+<title>Contact us - {{brand}}</title>
+<meta name="description" content="Questions about a gift or an order? Contact the WishCraft AI team.">
+</head>
+<body>
+{{header}}
+<main id="main">
+<section class="page-hero">
+  <div class="container">
+    <p class="eyebrow">Contact us</p>
+    <h1>We'd love to hear from you</h1>
+    <p class="lead">Questions about a gift, an existing order or a custom idea? Send us a note and we'll reply {{responseTime}}.</p>
+  </div>
+</section>
+<div class="container order-layout">
+  <div class="panel">
+    <form id="contact-form" class="form" novalidate>
+      <div class="two">
+        <div class="field"><label for="c-name-in">Your name <span class="req">*</span></label><input id="c-name-in" name="name" type="text" maxlength="80" autocomplete="name" required></div>
+        <div class="field"><label for="c-email-in">Email address <span class="req">*</span></label><input id="c-email-in" name="email" type="email" maxlength="120" autocomplete="email" required></div>
+      </div>
+      <div class="field"><label for="c-msg">Message <span class="req">*</span></label><textarea id="c-msg" name="message" rows="6" maxlength="3000" required></textarea></div>
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+      <p class="form-error" id="contact-error" role="alert" hidden></p>
+      <button class="btn btn-gold btn-lg" type="submit">Send message</button>
+    </form>
+    <section id="contact-done" class="confirm" hidden tabindex="-1">
+      <div class="tick" aria-hidden="true">&#10003;</div>
+      <h2>Message sent</h2>
+      <p>Thank you for getting in touch. We'll reply by email {{responseTime}}.</p>
+    </section>
+  </div>
+  <aside class="side">
+    <div class="panel soft">
+      <h2>Email us</h2>
+      <p><a href="mailto:{{email}}">{{email}}</a></p>
+      <p class="hint">We reply {{responseTime}}. If you're asking about an order, please include your order reference (it looks like WC-ABC123).</p>
+    </div>
+    <div class="panel soft">
+      <h2>Before you write</h2>
+      <p>Many answers are in our <a href="/faq">FAQ</a>, including delivery times, photos and payments.</p>
+    </div>
+  </aside>
+</div>
+</main>
+{{footer}}
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "categories": [
+    { "id": "christmas", "name": "Christmas Gifts", "image": "christmas-card.svg", "occasion": "Christmas", "blurb": "Festive cards, letters and keepsakes for the people you love most." },
+    { "id": "birthday", "name": "Birthday Wishes", "image": "birthday-portrait.svg", "occasion": "Birthday", "blurb": "Make their day with a wish that was written and designed only for them." },
+    { "id": "anniversary", "name": "Anniversary Gifts", "image": "anniv-story.svg", "occasion": "Anniversary", "blurb": "Romantic keepsakes that celebrate your story together." },
+    { "id": "wedding", "name": "Wedding Wishes", "image": "wedding-card.svg", "occasion": "Wedding", "blurb": "Elegant wishes and artwork for the happy couple." },
+    { "id": "posters", "name": "Personalized Photo Posters", "image": "poster-family.svg", "occasion": "", "blurb": "Your photos and words, designed into print-ready wall art." },
+    { "id": "videos", "name": "Custom AI Videos", "image": "video-birthday.svg", "occasion": "", "blurb": "Short, personalized videos with music, motion and your message." }
+  ],
+  "products": [
+    { "id": "christmas-card", "category": "christmas", "name": "Custom Christmas Greeting Card", "price": 14, "image": "christmas-card.svg", "featured": true, "delivery": "Delivered in 1-3 days",
+      "description": "A beautifully illustrated digital Christmas card featuring your personal message and the recipient's name, ready to send by email or messaging apps." },
+    { "id": "christmas-santa", "category": "christmas", "name": "Personalized Letter from Santa", "price": 19, "image": "christmas-santa.svg", "featured": false, "delivery": "Delivered in 1-3 days",
+      "description": "A warm, storybook-style letter from Santa written around the child's name, hobbies and the good deeds you tell us about. Delivered as a printable PDF." },
+    { "id": "birthday-poem", "category": "birthday", "name": "Birthday Poem & Wish Card", "price": 12, "image": "birthday-poem.svg", "featured": false, "delivery": "Delivered in 1-3 days",
+      "description": "A heartfelt, personalized poem and birthday wish designed as a shareable digital card, written from the details and memories you give us." },
+    { "id": "birthday-portrait", "category": "birthday", "name": "Birthday Portrait Artwork", "price": 29, "image": "birthday-portrait.svg", "featured": true, "delivery": "Delivered in 1-3 days",
+      "description": "Send us a photo and we'll turn it into a celebratory illustrated portrait with a custom greeting. A great surprise for friends, partners and family." },
+    { "id": "anniv-story", "category": "anniversary", "name": "Love Story Illustration", "price": 34, "image": "anniv-story.svg", "featured": true, "delivery": "Delivered in 2-3 days",
+      "description": "A romantic illustrated keepsake inspired by your photo and the story of how you met, finished with a dedication in your own words." },
+    { "id": "anniv-poem", "category": "anniversary", "name": "Anniversary Poem Keepsake", "price": 22, "image": "anniv-poem.svg", "featured": false, "delivery": "Delivered in 1-3 days",
+      "description": "A personalized poem that celebrates your milestones and inside jokes, designed as an elegant framed-style digital keepsake." },
+    { "id": "wedding-card", "category": "wedding", "name": "Wedding Wishes Keepsake Card", "price": 18, "image": "wedding-card.svg", "featured": true, "delivery": "Delivered in 1-3 days",
+      "description": "An elegant digital card with your heartfelt wishes for the couple, styled in soft florals and gold. Perfect to send before or after the big day." },
+    { "id": "wedding-portrait", "category": "wedding", "name": "Couple Portrait Artwork", "price": 39, "image": "wedding-portrait.svg", "featured": false, "delivery": "Delivered in 2-4 days",
+      "description": "A stylized illustrated portrait of the couple created from their photo, a memorable wedding gift that works as a digital file or a framed print." },
+    { "id": "poster-family", "category": "posters", "name": "Custom Photo Poster", "price": 24, "image": "poster-family.svg", "featured": true, "delivery": "Delivered in 1-3 days",
+      "description": "Your favorite photo and a personal caption, designed into a print-ready poster. Delivered as a high-resolution file you can print anywhere." },
+    { "id": "poster-pet", "category": "posters", "name": "Pet Portrait Poster", "price": 27, "image": "poster-pet.svg", "featured": false, "delivery": "Delivered in 1-3 days",
+      "description": "Celebrate your four-legged family member with a stylized portrait poster, complete with their name and a short line you choose." },
+    { "id": "video-birthday", "category": "videos", "name": "Custom AI Birthday Video", "price": 49, "image": "video-birthday.svg", "featured": true, "delivery": "Delivered in 3-5 days",
+      "description": "A short personalized birthday video (about 15-30 seconds) with animated scenes, music and your message. Created and reviewed by hand before delivery." },
+    { "id": "video-story", "category": "videos", "name": "Cinematic Photo Story Video", "price": 69, "image": "video-story.svg", "featured": false, "delivery": "Delivered in 3-5 days",
+      "description": "Bring your photos to life in a 30-45 second cinematic video with motion, music and on-screen words. Ideal for anniversaries, weddings and tributes." }
+  ],
+  "occasions": ["Christmas", "Birthday", "Anniversary", "Wedding", "Valentine's Day", "Baby shower", "Graduation", "Other"]
+}

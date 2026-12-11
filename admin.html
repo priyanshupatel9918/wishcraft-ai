@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orders - WishCraft Admin</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+<header class="adm-top">
+  <div class="container adm-bar">
+    <strong class="adm-title">WishCraft <b>AI</b> &middot; Owner admin</strong>
+    <span class="adm-links"><a href="/" target="_blank" rel="noopener">View site</a> <a class="btn btn-ghost btn-sm" href="/admin/export.csv">Export CSV</a></span>
+  </div>
+</header>
+<main class="container adm-main">
+  <p class="adm-note">Orders are <strong>requests</strong>. Create each gift yourself, deliver it by email, and update the status here. Payments are handled by you outside this site.</p>
+  <div class="stats" id="stats"></div>
+  <div class="adm-tabs" role="tablist">
+    <button class="tab active" id="tab-orders" role="tab" aria-selected="true" type="button">Orders</button>
+    <button class="tab" id="tab-messages" role="tab" aria-selected="false" type="button">Messages <span id="msg-badge"></span></button>
+  </div>
+  <section id="orders-view">
+    <div class="adm-filters">
+      <label class="sr-only" for="q">Search orders</label>
+      <input id="q" type="search" placeholder="Search name, email, order ID..." autocomplete="off">
+      <label class="sr-only" for="status-filter">Filter by status</label>
+      <select id="status-filter"><option value="">All statuses</option></select>
+    </div>
+    <div id="orders" class="orders" aria-live="polite"></div>
+  </section>
+  <section id="messages-view" hidden>
+    <div id="messages" class="orders"></div>
+  </section>
+  <p class="adm-error" id="adm-error" role="alert" hidden></p>
+</main>
+<script src="/js/admin.js" defer></script>
+</body>
+</html>
