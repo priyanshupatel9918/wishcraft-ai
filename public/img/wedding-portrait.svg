@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="650" viewBox="0 0 900 650" role="img" aria-labelledby="title desc">
+<title id="title">Couple Portrait</title><desc id="desc">A portrait for the happy couple</desc>
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c9bba6"/><stop offset="1" stop-color="#201b3d"/></linearGradient>
+ <filter id="s"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-opacity=".22"/></filter>
+</defs>
+<rect width="900" height="650" rx="36" fill="url(#g)"/>
+<circle cx="735" cy="105" r="150" fill="#7b5960" opacity=".18"/>
+<circle cx="120" cy="560" r="180" fill="#7b5960" opacity=".12"/>
+<rect x="185" y="85" width="530" height="390" rx="28" fill="#fffaf1" filter="url(#s)"/>
+<rect x="210" y="110" width="480" height="340" rx="18" fill="#7b5960" opacity=".18"/>
+<path d="M260 370 Q450 145 640 370" fill="none" stroke="#7b5960" stroke-width="10" stroke-linecap="round"/>
+<circle cx="450" cy="255" r="86" fill="#7b5960" opacity=".9"/>
+<text x="450" y="286" text-anchor="middle" font-family="Georgia,serif" font-size="92" fill="#fffaf1">❀</text>
+<text x="450" y="415" text-anchor="middle" font-family="Georgia,serif" font-size="32" fill="#33284a">Couple Portrait</text>
+<text x="450" y="535" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" letter-spacing="2" fill="#fffaf1">A portrait for the happy couple</text>
+<text x="450" y="585" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" letter-spacing="5" fill="#7b5960">WISHCRAFT AI</text>
+</svg>
